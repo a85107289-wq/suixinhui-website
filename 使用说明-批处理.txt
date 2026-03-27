@@ -1,0 +1,102 @@
+随馨荟部署说明（使用批处理脚本）
+====================================
+
+前提条件：
+1. 已安装 PuTTY（包含 pscp 和 plink 命令）
+2. 服务器 IP: 49.235.100.179
+3. 密码: Schnee579692#@
+
+------------------------------------
+部署步骤：
+------------------------------------
+
+1. 下载 PuTTY（如果还没有）
+   访问: https://www.putty.org/
+   下载并安装 PuTTY
+
+2. 双击运行 deploy-all.bat
+   脚本会自动执行所有部署步骤
+
+3. 等待部署完成
+
+------------------------------------
+部署完成后：
+------------------------------------
+
+访问地址：
+- 前端页面: http://49.235.100.179/
+- 管理后台: http://49.235.100.179/admin.html
+
+管理后台账号：
+- 用户名: admin
+- 密码: admin123
+
+------------------------------------
+如果批处理脚本运行失败：
+------------------------------------
+
+方法1：安装 PuTTY
+下载地址：https://www.putty.org/
+
+方法2：手动部署
+打开 CMD 或 PowerShell，逐条执行：
+
+1. 上传后端
+   scp -r backend root@49.235.100.179:/root/
+
+2. 启动后端
+   ssh root@49.235.100.179 "cd /root/backend && npm install && npm install -g pm2 && pm2 start server.js --name suixinhui && pm2 save"
+
+3. 上传前端
+   scp index.html root@49.235.100.179:/usr/share/nginx/html/
+   scp -r image root@49.235.100.179:/usr/share/nginx/html/
+
+4. 配置Nginx
+   ssh root@49.235.100.179 "cat > /etc/nginx/conf.d/suixinhui.conf << 'EOF'
+   server {
+       listen 80;
+       server_name 49.235.100.179;
+       location / {
+           root /usr/share/nginx/html;
+           index index.html;
+       }
+       location /api/ {
+           proxy_pass http://localhost:3000;
+           proxy_set_header Host $host;
+       }
+       location /admin.html {
+           proxy_pass http://localhost:3000/admin.html;
+       }
+   }
+   EOF"
+
+   ssh root@49.235.100.179 "nginx -t && systemctl restart nginx"
+
+------------------------------------
+常见问题：
+------------------------------------
+
+问题1：找不到 pscp 或 plink 命令
+解决：需要安装 PuTTY
+
+问题2：部署失败
+解决：检查密码是否正确，网络是否正常
+
+问题3：端口被占用
+解决：ssh root@49.235.100.179 "netstat -tlnp | grep 3000"
+
+------------------------------------
+技术支持：
+------------------------------------
+
+查看后端状态：
+ssh root@49.235.100.179 "pm2 status"
+
+查看后端日志：
+ssh root@49.235.100.179 "pm2 logs suixinhui"
+
+重启后端：
+ssh root@49.235.100.179 "pm2 restart suixinhui"
+
+重启Nginx：
+ssh root@49.235.100.179 "systemctl restart nginx"
